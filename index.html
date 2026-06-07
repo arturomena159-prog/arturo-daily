@@ -1,0 +1,1127 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Daily Dashboard — Arturo</title>
+    <style>
+        :root {
+            --bg: #0d0f14;
+            --surface: #161b27;
+            --surface2: #1e2535;
+            --surface3: #252d42;
+            --teal: #2dd4bf;
+            --teal-dim: #14b8a6;
+            --teal-glow: rgba(45,212,191,0.12);
+            --text: #e2e8f0;
+            --text-dim: #94a3b8;
+            --text-faint: #475569;
+            --audio: #a78bfa;
+            --proyectos: #60a5fa;
+            --salud: #4ade80;
+            --personal: #fb923c;
+            --border: rgba(255,255,255,0.06);
+            --radius: 12px;
+            --radius-sm: 8px;
+        }
+
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+
+        body {
+            background: var(--bg);
+            color: var(--text);
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+            min-height: 100vh;
+            line-height: 1.5;
+        }
+
+        /* ── Lock screen ─────────────────────────────────── */
+        #lock-screen {
+            position: fixed;
+            inset: 0;
+            background: var(--bg);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            z-index: 1000;
+        }
+
+        .lock-card {
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: var(--radius);
+            padding: 2.5rem;
+            text-align: center;
+            width: min(360px, 90vw);
+        }
+
+        .lock-logo {
+            width: 48px;
+            height: 48px;
+            border-radius: 12px;
+            background: var(--teal-glow);
+            border: 1px solid var(--teal);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin: 0 auto 1.25rem;
+            font-size: 1.4rem;
+        }
+
+        .lock-card h2 {
+            color: var(--text);
+            font-size: 1.25rem;
+            font-weight: 600;
+            margin-bottom: 0.3rem;
+            letter-spacing: -0.01em;
+        }
+
+        .lock-card p {
+            color: var(--text-dim);
+            font-size: 0.84rem;
+            margin-bottom: 1.75rem;
+        }
+
+        .lock-input {
+            width: 100%;
+            background: var(--surface2);
+            border: 1px solid var(--border);
+            color: var(--text);
+            padding: 0.75rem 1rem;
+            border-radius: var(--radius-sm);
+            font-size: 0.95rem;
+            outline: none;
+            margin-bottom: 0.9rem;
+            transition: border-color 0.2s;
+        }
+
+        .lock-input:focus { border-color: var(--teal); }
+
+        .btn-primary {
+            width: 100%;
+            background: var(--teal);
+            color: #0d0f14;
+            border: none;
+            padding: 0.75rem;
+            border-radius: var(--radius-sm);
+            font-size: 0.95rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: opacity 0.2s;
+        }
+
+        .btn-primary:hover { opacity: 0.85; }
+
+        .lock-error {
+            color: #f87171;
+            font-size: 0.8rem;
+            margin-top: 0.7rem;
+            display: none;
+        }
+
+        /* ── App shell ───────────────────────────────────── */
+        #app { display: none; min-height: 100vh; }
+
+        header {
+            border-bottom: 1px solid var(--border);
+            padding: 1rem 1.5rem;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            flex-wrap: wrap;
+            gap: 0.75rem;
+            position: sticky;
+            top: 0;
+            background: rgba(13,15,20,0.94);
+            backdrop-filter: blur(14px);
+            z-index: 100;
+        }
+
+        .header-left h1 {
+            font-size: 0.95rem;
+            font-weight: 600;
+            color: var(--teal);
+            letter-spacing: -0.01em;
+        }
+
+        .header-left span {
+            font-size: 0.76rem;
+            color: var(--text-dim);
+        }
+
+        .nav-tabs {
+            display: flex;
+            gap: 0.2rem;
+            background: var(--surface);
+            padding: 0.2rem;
+            border-radius: var(--radius-sm);
+        }
+
+        .nav-tab {
+            padding: 0.38rem 0.9rem;
+            border-radius: 6px;
+            font-size: 0.8rem;
+            cursor: pointer;
+            color: var(--text-dim);
+            border: none;
+            background: transparent;
+            transition: all 0.2s;
+        }
+
+        .nav-tab.active {
+            background: var(--teal);
+            color: #0d0f14;
+            font-weight: 600;
+        }
+
+        main {
+            max-width: 1120px;
+            margin: 0 auto;
+            padding: 1.5rem;
+        }
+
+        .view { display: none; }
+        .view.active { display: block; }
+
+        /* ── Day bar ─────────────────────────────────────── */
+        .day-bar {
+            display: grid;
+            grid-template-columns: 1fr auto;
+            gap: 1.25rem;
+            margin-bottom: 1.4rem;
+            align-items: end;
+        }
+
+        .field-label {
+            font-size: 0.68rem;
+            color: var(--teal);
+            text-transform: uppercase;
+            letter-spacing: 0.1em;
+            font-weight: 700;
+            display: block;
+            margin-bottom: 0.3rem;
+        }
+
+        .intention-input {
+            background: transparent;
+            border: none;
+            outline: none;
+            color: var(--text);
+            font-size: 0.95rem;
+            width: 100%;
+            border-bottom: 1px solid var(--border);
+            padding-bottom: 0.3rem;
+            transition: border-color 0.2s;
+        }
+
+        .intention-input:focus { border-color: var(--teal); }
+        .intention-input::placeholder { color: var(--text-faint); }
+
+        .energy-dots {
+            display: flex;
+            gap: 0.35rem;
+        }
+
+        .energy-dot {
+            width: 30px;
+            height: 30px;
+            border-radius: 50%;
+            border: 1.5px solid var(--text-faint);
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 0.7rem;
+            font-weight: 600;
+            color: var(--text-faint);
+            transition: all 0.2s;
+            user-select: none;
+        }
+
+        .energy-dot.active {
+            border-color: var(--teal);
+            background: var(--teal-glow);
+            color: var(--teal);
+        }
+
+        /* ── Stats bar ───────────────────────────────────── */
+        .stats-bar {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 0.7rem;
+            margin-bottom: 1.4rem;
+        }
+
+        .stat-card {
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: var(--radius-sm);
+            padding: 0.9rem 1rem;
+            text-align: center;
+        }
+
+        .stat-value {
+            font-size: 1.55rem;
+            font-weight: 700;
+            color: var(--teal);
+            line-height: 1;
+        }
+
+        .stat-label {
+            font-size: 0.68rem;
+            color: var(--text-dim);
+            margin-top: 0.35rem;
+            text-transform: uppercase;
+            letter-spacing: 0.07em;
+        }
+
+        /* ── Filter chips ────────────────────────────────── */
+        .filter-bar {
+            display: flex;
+            gap: 0.45rem;
+            flex-wrap: wrap;
+            margin-bottom: 1.25rem;
+        }
+
+        .chip {
+            padding: 0.28rem 0.75rem;
+            border-radius: 20px;
+            font-size: 0.76rem;
+            cursor: pointer;
+            border: 1.5px solid;
+            background: transparent;
+            transition: all 0.18s;
+            font-family: inherit;
+        }
+
+        .chip-all     { border-color: var(--text-faint); color: var(--text-dim); }
+        .chip-audio   { border-color: var(--audio);      color: var(--audio); }
+        .chip-proyectos { border-color: var(--proyectos); color: var(--proyectos); }
+        .chip-salud   { border-color: var(--salud);      color: var(--salud); }
+        .chip-personal{ border-color: var(--personal);   color: var(--personal); }
+
+        .chip-all.active     { background: var(--text-faint);  color: var(--bg); }
+        .chip-audio.active   { background: var(--audio);       color: var(--bg); }
+        .chip-proyectos.active { background: var(--proyectos); color: var(--bg); }
+        .chip-salud.active   { background: var(--salud);       color: var(--bg); }
+        .chip-personal.active{ background: var(--personal);    color: var(--bg); }
+
+        /* ── Blocks grid ─────────────────────────────────── */
+        .blocks-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(270px, 1fr));
+            gap: 1rem;
+        }
+
+        .time-block {
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: var(--radius);
+            overflow: hidden;
+            transition: border-color 0.2s;
+        }
+
+        .time-block:hover { border-color: rgba(45,212,191,0.2); }
+
+        .block-header {
+            padding: 0.9rem 1.1rem 0.7rem;
+            border-bottom: 1px solid var(--border);
+        }
+
+        .block-time {
+            font-size: 0.66rem;
+            color: var(--teal);
+            font-weight: 700;
+            letter-spacing: 0.1em;
+            text-transform: uppercase;
+        }
+
+        .block-name {
+            font-size: 0.95rem;
+            font-weight: 600;
+            margin-top: 0.1rem;
+        }
+
+        .block-body { padding: 0.7rem 1rem 1rem; }
+
+        /* ── Tasks ───────────────────────────────────────── */
+        .task-list { list-style: none; }
+
+        .task-item {
+            display: flex;
+            align-items: flex-start;
+            gap: 0.55rem;
+            padding: 0.42rem 0;
+            border-bottom: 1px solid rgba(255,255,255,0.03);
+        }
+
+        .task-item:last-child { border-bottom: none; }
+        .task-item.hidden { display: none; }
+
+        .task-checkbox {
+            width: 15px;
+            height: 15px;
+            border-radius: 4px;
+            border: 1.5px solid var(--text-faint);
+            cursor: pointer;
+            flex-shrink: 0;
+            margin-top: 3px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: all 0.18s;
+        }
+
+        .task-checkbox.checked {
+            background: var(--teal);
+            border-color: var(--teal);
+        }
+
+        .task-checkbox.checked::after {
+            content: '✓';
+            font-size: 9px;
+            color: #0d0f14;
+            font-weight: 700;
+        }
+
+        .task-area-dot {
+            width: 5px;
+            height: 5px;
+            border-radius: 50%;
+            flex-shrink: 0;
+            margin-top: 7px;
+        }
+
+        .dot-audio      { background: var(--audio); }
+        .dot-proyectos  { background: var(--proyectos); }
+        .dot-salud      { background: var(--salud); }
+        .dot-personal   { background: var(--personal); }
+
+        .task-text {
+            font-size: 0.83rem;
+            color: var(--text);
+            flex: 1;
+            line-height: 1.45;
+        }
+
+        .task-item.done .task-text {
+            color: var(--text-faint);
+            text-decoration: line-through;
+        }
+
+        /* ── Progress bar ────────────────────────────────── */
+        .block-progress {
+            height: 2px;
+            background: var(--border);
+            margin-top: 0.7rem;
+            border-radius: 2px;
+            overflow: hidden;
+        }
+
+        .block-progress-fill {
+            height: 100%;
+            background: linear-gradient(90deg, var(--teal-dim), var(--teal));
+            border-radius: 2px;
+            transition: width 0.35s ease;
+        }
+
+        /* ── Add task row ────────────────────────────────── */
+        .add-task-row {
+            display: flex;
+            gap: 0.4rem;
+            margin-top: 0.7rem;
+        }
+
+        .add-task-input {
+            flex: 1;
+            background: var(--surface2);
+            border: 1px solid var(--border);
+            color: var(--text);
+            padding: 0.42rem 0.65rem;
+            border-radius: 6px;
+            font-size: 0.8rem;
+            outline: none;
+            font-family: inherit;
+            transition: border-color 0.2s;
+            min-width: 0;
+        }
+
+        .add-task-input:focus { border-color: var(--teal); }
+        .add-task-input::placeholder { color: var(--text-faint); }
+
+        .area-select {
+            background: var(--surface2);
+            border: 1px solid var(--border);
+            color: var(--text-dim);
+            padding: 0.42rem 0.4rem;
+            border-radius: 6px;
+            font-size: 0.78rem;
+            outline: none;
+            cursor: pointer;
+        }
+
+        .add-btn {
+            background: var(--teal-glow);
+            border: 1px solid rgba(45,212,191,0.3);
+            color: var(--teal);
+            padding: 0.42rem 0.65rem;
+            border-radius: 6px;
+            font-size: 0.78rem;
+            cursor: pointer;
+            white-space: nowrap;
+            font-family: inherit;
+            transition: all 0.18s;
+        }
+
+        .add-btn:hover { background: var(--teal); color: #0d0f14; }
+
+        /* ── Rutinas view ────────────────────────────────── */
+        .rutinas-section { margin-bottom: 2rem; }
+
+        .section-heading {
+            font-size: 0.67rem;
+            color: var(--teal);
+            text-transform: uppercase;
+            letter-spacing: 0.12em;
+            font-weight: 700;
+            margin-bottom: 0.9rem;
+            display: flex;
+            align-items: center;
+            gap: 0.6rem;
+        }
+
+        .section-heading::after {
+            content: '';
+            flex: 1;
+            height: 1px;
+            background: var(--border);
+        }
+
+        .rutinas-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(210px, 1fr));
+            gap: 0.7rem;
+        }
+
+        .rutina-card {
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: var(--radius-sm);
+            padding: 1rem;
+            transition: border-color 0.2s;
+        }
+
+        .rutina-card:hover { border-color: rgba(45,212,191,0.2); }
+
+        .rutina-time {
+            font-size: 0.65rem;
+            color: var(--teal);
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.1em;
+            margin-bottom: 0.3rem;
+        }
+
+        .rutina-card h4 {
+            font-size: 0.86rem;
+            font-weight: 600;
+            margin-bottom: 0.4rem;
+        }
+
+        .rutina-card p {
+            font-size: 0.78rem;
+            color: var(--text-dim);
+            line-height: 1.5;
+        }
+
+        /* ── Revision view ───────────────────────────────── */
+        .revision-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+            gap: 1rem;
+        }
+
+        .revision-card {
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: var(--radius);
+            padding: 1.25rem;
+        }
+
+        .revision-card h3 {
+            font-size: 0.68rem;
+            font-weight: 700;
+            color: var(--text-dim);
+            margin-bottom: 1rem;
+            text-transform: uppercase;
+            letter-spacing: 0.1em;
+        }
+
+        .big-pct {
+            font-size: 2.8rem;
+            font-weight: 700;
+            color: var(--teal);
+            line-height: 1;
+        }
+
+        .progress-meta {
+            font-size: 0.76rem;
+            color: var(--text-dim);
+            margin: 0.3rem 0 0.6rem;
+        }
+
+        .prog-bar {
+            height: 6px;
+            background: var(--surface3);
+            border-radius: 3px;
+            overflow: hidden;
+        }
+
+        .prog-bar-fill {
+            height: 100%;
+            background: linear-gradient(90deg, var(--teal-dim), var(--teal));
+            border-radius: 3px;
+            transition: width 0.5s ease;
+        }
+
+        .area-breakdown { display: flex; flex-direction: column; gap: 0.65rem; }
+
+        .area-row {
+            display: flex;
+            align-items: center;
+            gap: 0.55rem;
+            font-size: 0.8rem;
+        }
+
+        .area-dot-sm {
+            width: 7px;
+            height: 7px;
+            border-radius: 50%;
+            flex-shrink: 0;
+        }
+
+        .area-row-label { flex: 1; color: var(--text-dim); }
+
+        .area-mini-bar {
+            flex: 2;
+            height: 4px;
+            background: var(--surface3);
+            border-radius: 2px;
+            overflow: hidden;
+        }
+
+        .area-mini-fill { height: 100%; border-radius: 2px; transition: width 0.4s ease; }
+
+        .area-row-count {
+            font-size: 0.74rem;
+            font-weight: 600;
+            color: var(--text);
+            min-width: 28px;
+            text-align: right;
+        }
+
+        .notes-area {
+            width: 100%;
+            background: var(--surface2);
+            border: 1px solid var(--border);
+            color: var(--text);
+            padding: 0.85rem 0.95rem;
+            border-radius: var(--radius-sm);
+            font-size: 0.83rem;
+            font-family: inherit;
+            resize: vertical;
+            min-height: 110px;
+            outline: none;
+            line-height: 1.65;
+            transition: border-color 0.2s;
+        }
+
+        .notes-area:focus { border-color: var(--teal); }
+        .notes-area::placeholder { color: var(--text-faint); }
+
+        /* ── Responsive ──────────────────────────────────── */
+        @media (max-width: 620px) {
+            header { padding: 0.8rem 1rem; }
+            main { padding: 1rem; }
+            .stats-bar { grid-template-columns: repeat(2, 1fr); }
+            .day-bar { grid-template-columns: 1fr; }
+        }
+
+        ::-webkit-scrollbar { width: 5px; }
+        ::-webkit-scrollbar-track { background: transparent; }
+        ::-webkit-scrollbar-thumb { background: var(--surface3); border-radius: 3px; }
+    </style>
+</head>
+<body>
+
+<!-- ─── Lock Screen ──────────────────────────────────────── -->
+<div id="lock-screen">
+    <div class="lock-card">
+        <div class="lock-logo">◈</div>
+        <h2>Daily Dashboard</h2>
+        <p>Introduce tu contraseña para continuar</p>
+        <input type="password" class="lock-input" id="pwd-input"
+            placeholder="Contraseña" autocomplete="current-password">
+        <button class="btn-primary" onclick="unlock()">Entrar</button>
+        <p class="lock-error" id="lock-error">Contraseña incorrecta. Inténtalo de nuevo.</p>
+    </div>
+</div>
+
+<!-- ─── App ─────────────────────────────────────────────── -->
+<div id="app">
+    <header>
+        <div class="header-left">
+            <h1>Daily Dashboard</h1>
+            <span id="today-label"></span>
+        </div>
+        <nav class="nav-tabs">
+            <button class="nav-tab active" data-view="hoy"     onclick="switchView(this)">Hoy</button>
+            <button class="nav-tab"        data-view="rutinas"  onclick="switchView(this)">Rutinas</button>
+            <button class="nav-tab"        data-view="revision" onclick="switchView(this)">Revisión</button>
+        </nav>
+    </header>
+
+    <main>
+
+        <!-- HOY ─────────────────────────────────────────── -->
+        <div class="view active" id="view-hoy">
+
+            <div class="day-bar">
+                <div>
+                    <span class="field-label">Intención del día</span>
+                    <input type="text" class="intention-input" id="intention-input"
+                        placeholder="¿Qué hace que hoy sea un buen día?" maxlength="120">
+                </div>
+                <div>
+                    <span class="field-label">Energía</span>
+                    <div class="energy-dots" id="energy-dots"></div>
+                </div>
+            </div>
+
+            <div class="stats-bar">
+                <div class="stat-card">
+                    <div class="stat-value" id="stat-total">0</div>
+                    <div class="stat-label">Total</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-value" id="stat-done">0</div>
+                    <div class="stat-label">Completadas</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-value" id="stat-pct">0%</div>
+                    <div class="stat-label">Progreso</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-value" id="stat-areas">0</div>
+                    <div class="stat-label">Áreas activas</div>
+                </div>
+            </div>
+
+            <div class="filter-bar">
+                <button class="chip chip-all active"       onclick="setFilter('all',this)">Todas</button>
+                <button class="chip chip-audio"            onclick="setFilter('audio',this)">Audio &amp; SAE</button>
+                <button class="chip chip-proyectos"        onclick="setFilter('proyectos',this)">Proyectos</button>
+                <button class="chip chip-salud"            onclick="setFilter('salud',this)">Salud</button>
+                <button class="chip chip-personal"         onclick="setFilter('personal',this)">Personal</button>
+            </div>
+
+            <div class="blocks-grid" id="blocks-grid"></div>
+        </div>
+
+        <!-- RUTINAS ─────────────────────────────────────── -->
+        <div class="view" id="view-rutinas">
+            <div class="rutinas-section">
+                <div class="section-heading">Mañana</div>
+                <div class="rutinas-grid" id="rutinas-manana"></div>
+            </div>
+            <div class="rutinas-section">
+                <div class="section-heading">Mediodía</div>
+                <div class="rutinas-grid" id="rutinas-mediodia"></div>
+            </div>
+            <div class="rutinas-section">
+                <div class="section-heading">Noche</div>
+                <div class="rutinas-grid" id="rutinas-noche"></div>
+            </div>
+        </div>
+
+        <!-- REVISION ────────────────────────────────────── -->
+        <div class="view" id="view-revision">
+            <div class="revision-grid">
+                <div class="revision-card">
+                    <h3>Progreso del día</h3>
+                    <div class="big-pct" id="rev-pct">0%</div>
+                    <div class="progress-meta" id="rev-meta">0 de 0 tareas completadas</div>
+                    <div class="prog-bar">
+                        <div class="prog-bar-fill" id="rev-bar" style="width:0%"></div>
+                    </div>
+                </div>
+                <div class="revision-card">
+                    <h3>Por área</h3>
+                    <div class="area-breakdown" id="area-breakdown"></div>
+                </div>
+                <div class="revision-card">
+                    <h3>Victorias del día</h3>
+                    <textarea class="notes-area" id="victories-notes"
+                        placeholder="¿Qué salió bien hoy?&#10;¿De qué te sientes orgulloso?"></textarea>
+                </div>
+                <div class="revision-card">
+                    <h3>Notas &amp; Reflexión</h3>
+                    <textarea class="notes-area" id="reflection-notes"
+                        placeholder="Pensamientos libres, ideas, aprendizajes del día..."></textarea>
+                </div>
+            </div>
+        </div>
+
+    </main>
+</div>
+
+<script>
+// ── Config ──────────────────────────────────────────────
+const PASSWORD = 'arturo';
+
+const AREAS = {
+    audio:      { label: 'Audio & SAE',  color: 'var(--audio)',      dot: 'dot-audio',      hex: '#a78bfa' },
+    proyectos:  { label: 'Proyectos',    color: 'var(--proyectos)',  dot: 'dot-proyectos',  hex: '#60a5fa' },
+    salud:      { label: 'Salud',        color: 'var(--salud)',      dot: 'dot-salud',      hex: '#4ade80' },
+    personal:   { label: 'Personal',     color: 'var(--personal)',   dot: 'dot-personal',   hex: '#fb923c' }
+};
+
+const DEFAULT_BLOCKS = [
+    {
+        id: 'manana', name: 'Mañana', time: '07:00 – 10:00',
+        tasks: [
+            { text: 'Revisar producción activa con oídos frescos', area: 'audio' },
+            { text: 'Lectura técnica — 30 min', area: 'audio' },
+            { text: 'Journaling e intención del día', area: 'personal' },
+            { text: 'Ejercicio o caminata matutina', area: 'salud' },
+            { text: 'Revisar inbox y prioridades del día', area: 'proyectos' },
+        ]
+    },
+    {
+        id: 'trabajo', name: 'Bloque de trabajo', time: '10:00 – 14:00',
+        tasks: [
+            { text: 'Trabajo profundo: proyecto principal', area: 'proyectos' },
+            { text: 'Mezcla o edición de audio activa', area: 'audio' },
+            { text: 'Reuniones o seguimientos pendientes', area: 'proyectos' },
+            { text: 'Revisar y anotar feedback de tracks', area: 'audio' },
+        ]
+    },
+    {
+        id: 'tarde', name: 'Tarde creativa', time: '15:00 – 18:00',
+        tasks: [
+            { text: 'Sesión de composición libre — sin presión', area: 'audio' },
+            { text: 'Aprendizaje: curso, tutorial o libro', area: 'proyectos' },
+            { text: 'Práctica de habilidades SAE', area: 'audio' },
+            { text: 'Pausa activa / stretching', area: 'salud' },
+            { text: 'Planificar el día siguiente', area: 'personal' },
+        ]
+    },
+    {
+        id: 'cierre', name: 'Cierre', time: '20:00 – 22:00',
+        tasks: [
+            { text: 'Revisión del día completada', area: 'personal' },
+            { text: 'Sin pantallas 1h antes de dormir', area: 'salud' },
+            { text: 'Preparar ambiente de trabajo para mañana', area: 'proyectos' },
+            { text: 'Lectura relajante o podcast tranquilo', area: 'personal' },
+        ]
+    }
+];
+
+const RUTINAS = {
+    manana: [
+        { time: '07:00', name: 'Despertar sin teléfono', desc: 'Agua, abrir ventanas, respirar. Sin pantallas los primeros 30 min.' },
+        { time: '07:15', name: 'Journaling', desc: '10 minutos de escritura libre. Gratitud e intención del día.' },
+        { time: '07:30', name: 'Movimiento', desc: 'Ejercicio, caminata o yoga — 30 a 45 minutos.' },
+        { time: '08:20', name: 'Escucha crítica', desc: 'Revisión de producción con oídos frescos antes del trabajo.' },
+        { time: '09:00', name: 'Lectura / aprendizaje', desc: 'Libro técnico, artículo especializado o contenido de valor.' },
+        { time: '09:45', name: 'Planificación rápida', desc: 'Top 3 tareas del día. Nada más, nada menos.' },
+    ],
+    mediodia: [
+        { time: '13:00', name: 'Pausa real', desc: 'Sin pantallas durante la comida. Descanso mental activo.' },
+        { time: '13:30', name: 'Caminata corta', desc: '15-20 minutos al aire libre. Reseteo cognitivo.' },
+        { time: '14:15', name: 'Revisión de progreso', desc: 'Check de tareas completadas y ajuste de prioridades de tarde.' },
+    ],
+    noche: [
+        { time: '20:00', name: 'Cierre de trabajo', desc: 'Guardar proyectos, cerrar DAW, anotar pendientes para mañana.' },
+        { time: '20:30', name: 'Cena tranquila', desc: 'Sin contenido estimulante. Conversación, música suave.' },
+        { time: '21:00', name: 'Revisión del día', desc: 'Victorias, aprendizajes y un ajuste para mañana.' },
+        { time: '21:30', name: 'Modo descanso', desc: 'Lectura en papel, meditación o música. Sin pantallas.' },
+    ]
+};
+
+// ── State ────────────────────────────────────────────────
+const STORE_KEY = 'arturo-daily-v2';
+let state;
+let activeFilter = 'all';
+
+function todayStr() {
+    return new Date().toISOString().slice(0, 10);
+}
+
+function freshBlocks() {
+    const blocks = {};
+    DEFAULT_BLOCKS.forEach(b => {
+        blocks[b.id] = b.tasks.map((t, i) => ({
+            id: `${b.id}-${i}`,
+            text: t.text,
+            area: t.area,
+            done: false
+        }));
+    });
+    return blocks;
+}
+
+function loadState() {
+    try {
+        const s = JSON.parse(localStorage.getItem(STORE_KEY) || 'null');
+        if (s && s.date === todayStr()) return s;
+    } catch(e) {}
+    return {
+        date: todayStr(),
+        energy: 3,
+        intention: '',
+        blocks: freshBlocks(),
+        victories: '',
+        reflection: ''
+    };
+}
+
+function save() {
+    localStorage.setItem(STORE_KEY, JSON.stringify(state));
+}
+
+// ── Auth ─────────────────────────────────────────────────
+function unlock() {
+    const val = document.getElementById('pwd-input').value;
+    if (val === PASSWORD) {
+        document.getElementById('lock-screen').style.display = 'none';
+        document.getElementById('app').style.display = 'block';
+        init();
+    } else {
+        const errEl = document.getElementById('lock-error');
+        errEl.style.display = 'block';
+        document.getElementById('pwd-input').value = '';
+        document.getElementById('pwd-input').focus();
+        setTimeout(() => errEl.style.display = 'none', 3000);
+    }
+}
+
+document.getElementById('pwd-input').addEventListener('keydown', e => {
+    if (e.key === 'Enter') unlock();
+});
+
+// ── Init ─────────────────────────────────────────────────
+function init() {
+    state = loadState();
+    renderDateLabel();
+    renderEnergy();
+    renderBlocks();
+    renderRutinas();
+    bindInputs();
+    updateStats();
+}
+
+function renderDateLabel() {
+    const d = new Date();
+    const dias  = ['Domingo','Lunes','Martes','Miércoles','Jueves','Viernes','Sábado'];
+    const meses = ['ene','feb','mar','abr','may','jun','jul','ago','sep','oct','nov','dic'];
+    document.getElementById('today-label').textContent =
+        `${dias[d.getDay()]}, ${d.getDate()} de ${meses[d.getMonth()]} ${d.getFullYear()}`;
+}
+
+function renderEnergy() {
+    const c = document.getElementById('energy-dots');
+    c.innerHTML = '';
+    for (let i = 1; i <= 5; i++) {
+        const dot = document.createElement('div');
+        dot.className = 'energy-dot' + (i <= state.energy ? ' active' : '');
+        dot.textContent = i;
+        dot.title = ['', 'Agotado', 'Bajo', 'Normal', 'Bien', 'Excelente'][i];
+        dot.onclick = () => { state.energy = i; save(); renderEnergy(); };
+        c.appendChild(dot);
+    }
+}
+
+// ── Stats ─────────────────────────────────────────────────
+function allTasks() {
+    return DEFAULT_BLOCKS.flatMap(b => state.blocks[b.id] || []);
+}
+
+function updateStats() {
+    const tasks = allTasks();
+    const total = tasks.length;
+    const done  = tasks.filter(t => t.done).length;
+    const pct   = total ? Math.round((done / total) * 100) : 0;
+    const activeAreas = [...new Set(tasks.filter(t => !t.done).map(t => t.area))].length;
+
+    document.getElementById('stat-total').textContent  = total;
+    document.getElementById('stat-done').textContent   = done;
+    document.getElementById('stat-pct').textContent    = pct + '%';
+    document.getElementById('stat-areas').textContent  = activeAreas;
+
+    document.getElementById('rev-pct').textContent  = pct + '%';
+    document.getElementById('rev-meta').textContent = `${done} de ${total} tareas completadas`;
+    document.getElementById('rev-bar').style.width  = pct + '%';
+
+    // Area breakdown
+    const bd = document.getElementById('area-breakdown');
+    bd.innerHTML = '';
+    Object.entries(AREAS).forEach(([key, area]) => {
+        const at = tasks.filter(t => t.area === key);
+        if (!at.length) return;
+        const ad  = at.filter(t => t.done).length;
+        const ap  = Math.round((ad / at.length) * 100);
+        const row = document.createElement('div');
+        row.className = 'area-row';
+        row.innerHTML = `
+            <div class="area-dot-sm" style="background:${area.hex}"></div>
+            <span class="area-row-label">${area.label}</span>
+            <div class="area-mini-bar">
+                <div class="area-mini-fill" style="width:${ap}%;background:${area.hex}"></div>
+            </div>
+            <span class="area-row-count">${ad}/${at.length}</span>
+        `;
+        bd.appendChild(row);
+    });
+}
+
+// ── Blocks ────────────────────────────────────────────────
+function renderBlocks() {
+    const grid = document.getElementById('blocks-grid');
+    grid.innerHTML = '';
+    DEFAULT_BLOCKS.forEach(def => {
+        const tasks = state.blocks[def.id] || [];
+        const done  = tasks.filter(t => t.done).length;
+        const pct   = tasks.length ? (done / tasks.length) * 100 : 0;
+
+        const el = document.createElement('div');
+        el.className = 'time-block';
+        el.innerHTML = `
+            <div class="block-header">
+                <div class="block-time">${def.time}</div>
+                <div class="block-name">${def.name}</div>
+            </div>
+            <div class="block-body">
+                <ul class="task-list" id="tl-${def.id}"></ul>
+                <div class="block-progress">
+                    <div class="block-progress-fill" id="bp-${def.id}" style="width:${pct}%"></div>
+                </div>
+                <div class="add-task-row">
+                    <input type="text" class="add-task-input" id="ni-${def.id}"
+                        placeholder="Nueva tarea…" maxlength="100"
+                        onkeydown="if(event.key==='Enter')addTask('${def.id}')">
+                    <select class="area-select" id="as-${def.id}">
+                        <option value="audio">🎵</option>
+                        <option value="proyectos">📋</option>
+                        <option value="salud">💚</option>
+                        <option value="personal">⭐</option>
+                    </select>
+                    <button class="add-btn" onclick="addTask('${def.id}')">+ Add</button>
+                </div>
+            </div>
+        `;
+        grid.appendChild(el);
+        renderTaskList(def.id);
+    });
+}
+
+function renderTaskList(blockId) {
+    const list = document.getElementById('tl-' + blockId);
+    if (!list) return;
+    list.innerHTML = '';
+    (state.blocks[blockId] || []).forEach((task, idx) => {
+        const hidden = activeFilter !== 'all' && task.area !== activeFilter;
+        const li = document.createElement('li');
+        li.className = 'task-item' + (task.done ? ' done' : '') + (hidden ? ' hidden' : '');
+        li.innerHTML = `
+            <div class="task-checkbox${task.done ? ' checked' : ''}"
+                onclick="toggleTask('${blockId}',${idx})"></div>
+            <div class="task-area-dot ${AREAS[task.area]?.dot || ''}"></div>
+            <span class="task-text">${esc(task.text)}</span>
+        `;
+        list.appendChild(li);
+    });
+
+    const tasks = state.blocks[blockId] || [];
+    const pct = tasks.length ? (tasks.filter(t => t.done).length / tasks.length) * 100 : 0;
+    const bar = document.getElementById('bp-' + blockId);
+    if (bar) bar.style.width = pct + '%';
+}
+
+function toggleTask(blockId, idx) {
+    state.blocks[blockId][idx].done ^= true;
+    save();
+    renderTaskList(blockId);
+    updateStats();
+}
+
+function addTask(blockId) {
+    const input = document.getElementById('ni-' + blockId);
+    const area  = document.getElementById('as-' + blockId).value;
+    const text  = input.value.trim();
+    if (!text) return;
+    state.blocks[blockId].push({ id: `${blockId}-${Date.now()}`, text, area, done: false });
+    input.value = '';
+    save();
+    renderTaskList(blockId);
+    updateStats();
+}
+
+function setFilter(area, btn) {
+    activeFilter = area;
+    document.querySelectorAll('.chip').forEach(c => c.classList.remove('active'));
+    btn.classList.add('active');
+    DEFAULT_BLOCKS.forEach(b => renderTaskList(b.id));
+}
+
+// ── Rutinas ───────────────────────────────────────────────
+function renderRutinas() {
+    Object.entries(RUTINAS).forEach(([key, items]) => {
+        const grid = document.getElementById('rutinas-' + key);
+        if (!grid) return;
+        grid.innerHTML = '';
+        items.forEach(item => {
+            const card = document.createElement('div');
+            card.className = 'rutina-card';
+            card.innerHTML = `
+                <div class="rutina-time">${item.time}</div>
+                <h4>${item.name}</h4>
+                <p>${item.desc}</p>
+            `;
+            grid.appendChild(card);
+        });
+    });
+}
+
+// ── Views ─────────────────────────────────────────────────
+function switchView(btn) {
+    const name = btn.dataset.view;
+    document.querySelectorAll('.view').forEach(v => v.classList.remove('active'));
+    document.querySelectorAll('.nav-tab').forEach(t => t.classList.remove('active'));
+    document.getElementById('view-' + name).classList.add('active');
+    btn.classList.add('active');
+    if (name === 'revision') updateStats();
+}
+
+// ── Inputs binding ────────────────────────────────────────
+function bindInputs() {
+    const int = document.getElementById('intention-input');
+    int.value = state.intention;
+    int.oninput = () => { state.intention = int.value; save(); };
+
+    const vic = document.getElementById('victories-notes');
+    vic.value = state.victories;
+    vic.oninput = () => { state.victories = vic.value; save(); };
+
+    const ref = document.getElementById('reflection-notes');
+    ref.value = state.reflection;
+    ref.oninput = () => { state.reflection = ref.value; save(); };
+}
+
+// ── Utils ─────────────────────────────────────────────────
+function esc(s) {
+    return s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+}
+</script>
+</body>
+</html>
